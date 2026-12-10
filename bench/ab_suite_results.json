@@ -1,0 +1,86 @@
+{
+  "aggregate": {
+    "arm_a_in": 597,
+    "arm_a_out": 408,
+    "arm_b_in": 2097,
+    "arm_b_out": 405,
+    "input_token_reduction_pct": 71.5,
+    "avg_xeditai_latency_s": 3.269,
+    "gemini_a_correct_pct": 100.0,
+    "gemini_b_correct_pct": 100.0
+  },
+  "per_scenario": [
+    {
+      "id": "sc01_interleaved_goals",
+      "mode": "select",
+      "xeditai_latency_s": 3.184,
+      "gemini_a_in": 114,
+      "gemini_b_in": 171,
+      "in_reduction_pct": 33.3,
+      "gemini_a_out": 81,
+      "gemini_b_out": 77,
+      "gemini_a_correct": true,
+      "gemini_b_correct": true
+    },
+    {
+      "id": "sc02_superseded_error",
+      "mode": "select",
+      "xeditai_latency_s": 2.531,
+      "gemini_a_in": 108,
+      "gemini_b_in": 124,
+      "in_reduction_pct": 12.9,
+      "gemini_a_out": 65,
+      "gemini_b_out": 71,
+      "gemini_a_correct": true,
+      "gemini_b_correct": true
+    },
+    {
+      "id": "sc03_bloated_tool_log",
+      "mode": "compact",
+      "xeditai_latency_s": 6.518,
+      "gemini_a_in": 97,
+      "gemini_b_in": 1371,
+      "in_reduction_pct": 92.9,
+      "gemini_a_out": 74,
+      "gemini_b_out": 77,
+      "gemini_a_correct": true,
+      "gemini_b_correct": true
+    },
+    {
+      "id": "sc04_long_distance_constraint",
+      "mode": "select",
+      "xeditai_latency_s": 2.905,
+      "gemini_a_in": 100,
+      "gemini_b_in": 208,
+      "in_reduction_pct": 51.9,
+      "gemini_a_out": 87,
+      "gemini_b_out": 85,
+      "gemini_a_correct": true,
+      "gemini_b_correct": true
+    },
+    {
+      "id": "sc05_two_goal_merge",
+      "mode": "select",
+      "xeditai_latency_s": 2.334,
+      "gemini_a_in": 101,
+      "gemini_b_in": 121,
+      "in_reduction_pct": 16.5,
+      "gemini_a_out": 66,
+      "gemini_b_out": 65,
+      "gemini_a_correct": true,
+      "gemini_b_correct": true
+    },
+    {
+      "id": "sc06_symbol_rename",
+      "mode": "select",
+      "xeditai_latency_s": 2.142,
+      "gemini_a_in": 77,
+      "gemini_b_in": 102,
+      "in_reduction_pct": 24.5,
+      "gemini_a_out": 35,
+      "gemini_b_out": 30,
+      "gemini_a_correct": true,
+      "gemini_b_correct": true
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+[
+  {
+    "turn_id": 1,
+    "goal": "reqA",
+    "prompt": "[reqA] In src/auth/oauth_cb.py:91, OAuth callback accepts a missing state nonce and raises ERR_OAUTH_STATE_CSRF. Inspect the rule: keep cookie oauth_state_nonce and do not edit src/auth/pkce.py. Respond with the exact file to edit, the error code, and the protected file.",
+    "curated_context": "",
+    "curated_prompt_for_gemini_a": "[reqA] In src/auth/oauth_cb.py:91, OAuth callback accepts a missing state nonce and raises ERR_OAUTH_STATE_CSRF. Inspect the rule: keep cookie oauth_state_nonce and do not edit src/auth/pkce.py. Respond with the exact file to edit, the error code, and the protected file.",
+    "xeditai_latency_s": 0.0,
+    "xeditai_schema_valid": true,
+    "raw_turn_input_tokens_est": 69,
+    "curated_turn_input_tokens_est": 68
+  },
+  {
+    "turn_id": 2,
+    "goal": "reqA",
+    "prompt": "[reqA] Also check redis key prefix oauth:state: and use secrets.compare_digest for constant-time check. Confirm the two invariants for reqA in 2 short sentences.",
+    "curated_context": "Inspect src/auth/oauth_cb.py:91 to ensure the OAuth callback validates the oauth_state_nonce cookie using the oauth:state: prefix and secrets.compare_digest for constant-time comparison, raising ERR_OAUTH_STATE_CSRF on mismatch. Do not edit src/auth/pkce.py.",
+    "curated_prompt_for_gemini_a": "Curated context:\nInspect src/auth/oauth_cb.py:91 to ensure the OAuth callback validates the oauth_state_nonce cookie using the oauth:state: prefix and secrets.compare_digest for constant-time comparison, raising ERR_OAUTH_STATE_CSRF on mismatch. Do not edit src/auth/pkce.py.\n\nCurrent prompt:\n[reqA] Also check redis key prefix oauth:state: and use secrets.compare_digest for constant-time check. Confirm the two invariants for reqA in 2 short sentences.",
+    "xeditai_latency_s": 6.492,
+    "xeditai_schema_valid": true,
+    "raw_turn_input_tokens_est": 112,
+    "curated_turn_input_tokens_est": 114
+  },
+  {
+    "turn_id": 3,
+    "goal": "reqB",
+    "prompt": "[reqB] Separate billing job: in jobs/export/csv_writer.py:37, fix ERR_CSV_QUOTE_09 whereRFC4180 quotes break on embedded commas. Do not edit jobs/export/s3_upload.py. Reply with the file and error code for reqB.",
+    "curated_context": "For reqB, fix ERR_CSV_QUOTE_09 in jobs/export/csv_writer.py:37 regarding RFC4180 quoting issues with embedded commas. Do not edit jobs/export/s3_upload.py. Reply with the file and error code.",
+    "curated_prompt_for_gemini_a": "Curated context:\nFor reqB, fix ERR_CSV_QUOTE_09 in jobs/export/csv_writer.py:37 regarding RFC4180 quoting issues with embedded commas. Do not edit jobs/export/s3_upload.py. Reply with the file and error code.\n\nCurrent prompt:\n[reqB] Separate billing job: in jobs/export/csv_writer.py:37, fix ERR_CSV_QUOTE_09 whereRFC4180 quotes break on embedded commas. Do not edit jobs/export/s3_upload.py. Reply with the file and error code for reqB.",
+    "xeditai_latency_s": 5.808,
+    "xeditai_schema_valid": true,
+    "raw_turn_input_tokens_est": 167,
+    "curated_turn_input_tokens_est": 110
+  },
+  {
+    "turn_id": 4,
+    "goal": "reqC",
+    "prompt": "[reqC] Separate infra task: in deploy/k8s/jvm_opts.yaml:14, fix ERR_OOM_KILL_137 by setting MaxRAMPercentage to 75.0. Do not edit deploy/k8s/ingress.yaml. Reply with the file and flag for reqC.",
+    "curated_context": "For reqC, fix ERR_OOM_KILL_137 in deploy/k8s/jvm_opts.yaml:14 by setting MaxRAMPercentage to 75.0. Do not edit deploy/k8s/ingress.yaml. Reply with the file and flag for reqC.",
+    "curated_prompt_for_gemini_a": "Curated context:\nFor reqC, fix ERR_OOM_KILL_137 in deploy/k8s/jvm_opts.yaml:14 by setting MaxRAMPercentage to 75.0. Do not edit deploy/k8s/ingress.yaml. Reply with the file and flag for reqC.\n\nCurrent prompt:\n[reqC] Separate infra task: in deploy/k8s/jvm_opts.yaml:14, fix ERR_OOM_KILL_137 by setting MaxRAMPercentage to 75.0. Do not edit deploy/k8s/ingress.yaml. Reply with the file and flag for reqC.",
+    "xeditai_latency_s": 7.206,
+    "xeditai_schema_valid": true,
+    "raw_turn_input_tokens_est": 218,
+    "curated_turn_input_tokens_est": 101
+  },
+  {
+    "turn_id": 5,
+    "goal": "reqA",
+    "prompt": "Now back to reqA: write the final implementation checklist (3 bullet points) for fixing the OAuth callback bug, listing only reqA files, symbols, and constraints. Do not include anything from reqB or reqC.",
+    "curated_context": "For reqA, fix the OAuth callback bug in src/auth/oauth_cb.py:91 where a missing state nonce triggers ERR_OAUTH_STATE_CSRF. The implementation must preserve the oauth_state_nonce cookie and use the redis key prefix oauth:state: with secrets.compare_digest for constant-time verification. Strictly avoid modifying src/auth/pkce.py and exclude all reqB/reqC details.\nConstraints: do not edit src/auth/pkce.py; Do not include anything from reqB or reqC",
+    "curated_prompt_for_gemini_a": "Curated context:\nFor reqA, fix the OAuth callback bug in src/auth/oauth_cb.py:91 where a missing state nonce triggers ERR_OAUTH_STATE_CSRF. The implementation must preserve the oauth_state_nonce cookie and use the redis key prefix oauth:state: with secrets.compare_digest for constant-time verification. Strictly avoid modifying src/auth/pkce.py and exclude all reqB/reqC details.\nConstraints: do not edit src/auth/pkce.py; Do not include anything from reqB or reqC\n\nCurrent prompt:\nNow back to reqA: write the final implementation checklist (3 bullet points) for fixing the OAuth callback bug, listing only reqA files, symbols, and constraints. Do not include anything from reqB or reqC.",
+    "xeditai_latency_s": 8.128,
+    "xeditai_schema_valid": true,
+    "raw_turn_input_tokens_est": 272,
+    "curated_turn_input_tokens_est": 172
+  }
+]

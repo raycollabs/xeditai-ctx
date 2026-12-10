@@ -1,0 +1,65 @@
+{
+  "note": "Token counts are measured on the actual prompt and reply text passed to/from Gemini 4 Hydrogen subagents (chars/4 estimate); hidden system-prompt/tool-schema billing overhead is not exposed by invoke_subagent.",
+  "arm_a_gemini_with_xeditai": {
+    "total_input_tokens": 565,
+    "total_output_tokens": 261,
+    "total_tokens": 826,
+    "xeditai_overhead_s": 27.634,
+    "turn5_reqA_correct": true
+  },
+  "arm_b_gemini_raw_5turn": {
+    "total_input_tokens": 1102,
+    "total_output_tokens": 188,
+    "total_tokens": 1290,
+    "xeditai_overhead_s": 0.0,
+    "turn5_reqA_correct": true
+  },
+  "input_token_reduction_pct": 48.7,
+  "per_turn": [
+    {
+      "turn_id": 1,
+      "goal": "reqA",
+      "xeditai_latency_s": 0.0,
+      "gemini_a_in_tokens": 68,
+      "gemini_a_out_tokens": 39,
+      "gemini_b_in_tokens": 68,
+      "gemini_b_out_tokens": 31
+    },
+    {
+      "turn_id": 2,
+      "goal": "reqA",
+      "xeditai_latency_s": 6.492,
+      "gemini_a_in_tokens": 114,
+      "gemini_a_out_tokens": 79,
+      "gemini_b_in_tokens": 140,
+      "gemini_b_out_tokens": 35
+    },
+    {
+      "turn_id": 3,
+      "goal": "reqB",
+      "xeditai_latency_s": 5.808,
+      "gemini_a_in_tokens": 110,
+      "gemini_a_out_tokens": 21,
+      "gemini_b_in_tokens": 228,
+      "gemini_b_out_tokens": 20
+    },
+    {
+      "turn_id": 4,
+      "goal": "reqC",
+      "xeditai_latency_s": 7.206,
+      "gemini_a_in_tokens": 101,
+      "gemini_a_out_tokens": 38,
+      "gemini_b_in_tokens": 297,
+      "gemini_b_out_tokens": 20
+    },
+    {
+      "turn_id": 5,
+      "goal": "reqA",
+      "xeditai_latency_s": 8.128,
+      "gemini_a_in_tokens": 172,
+      "gemini_a_out_tokens": 84,
+      "gemini_b_in_tokens": 369,
+      "gemini_b_out_tokens": 82
+    }
+  ]
+}

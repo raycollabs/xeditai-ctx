@@ -1,0 +1,52 @@
+[
+  {
+    "arm": "1. Full raw history",
+    "cases": 24,
+    "schema_valid_pct": 100.0,
+    "req_recall_pct": 100.0,
+    "leak_pct": 100.0,
+    "token_reduction_pct": -5.7,
+    "avg_latency_s": 0.0,
+    "exact_clean_pass_pct": 0.0
+  },
+  {
+    "arm": "2. Sliding window (last 3)",
+    "cases": 24,
+    "schema_valid_pct": 100.0,
+    "req_recall_pct": 73.9,
+    "leak_pct": 86.8,
+    "token_reduction_pct": 20.6,
+    "avg_latency_s": 0.0,
+    "exact_clean_pass_pct": 0.0
+  },
+  {
+    "arm": "3. Hybrid BM25 + cosine (top 3)",
+    "cases": 24,
+    "schema_valid_pct": 100.0,
+    "req_recall_pct": 98.3,
+    "leak_pct": 82.2,
+    "token_reduction_pct": 17.2,
+    "avg_latency_s": 0.001,
+    "exact_clean_pass_pct": 8.3
+  },
+  {
+    "arm": "4. Stock Ternary Bonsai 2.5 27B (GPU 0+1)",
+    "cases": 24,
+    "schema_valid_pct": 100.0,
+    "req_recall_pct": 100.0,
+    "leak_pct": 16.7,
+    "token_reduction_pct": 33.4,
+    "avg_latency_s": 2.096,
+    "exact_clean_pass_pct": 83.3
+  },
+  {
+    "arm": "5. xeditai-context-v4 LoRA (GPU 0+1)",
+    "cases": 24,
+    "schema_valid_pct": 100.0,
+    "req_recall_pct": 100.0,
+    "leak_pct": 16.7,
+    "token_reduction_pct": 33.4,
+    "avg_latency_s": 2.01,
+    "exact_clean_pass_pct": 83.3
+  }
+]

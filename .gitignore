@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+tmp/
+cuda-cache/
+torch-cache/
+*.gguf
+adapter-v*/
+bench/work_a/
+bench/work_b/
+bench/*.log
