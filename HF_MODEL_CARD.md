@@ -26,6 +26,7 @@ library_name: peft
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![GitHub Repository](https://img.shields.io/badge/GitHub-raycollabs%2Fxeditai--ctx-black?logo=github)](https://github.com/raycollabs/xeditai-ctx)
 [![Hugging Face](https://img.shields.io/badge/Hugging%20Face-xeditai%2Fxeditai--ctx-yellow?logo=huggingface)](https://huggingface.co/xeditai/xeditai-ctx)
+[![GGUF](https://img.shields.io/badge/GGUF-xeditai%2Fxeditai--ctx--GGUF-orange?logo=huggingface)](https://huggingface.co/xeditai/xeditai-ctx-GGUF)
 [![Sibling Extractor](https://img.shields.io/badge/System%201-xeditai%2Flaiaric--open-orange?logo=huggingface)](https://huggingface.co/xeditai/laiaric-open)
 [![Role: System 1 Context Curator](https://img.shields.io/badge/Role-System_1_Context_Curator-blueviolet.svg)](#1-architecture)
 [![Token Reduction](https://img.shields.io/badge/Token_Reduction-90.9%25-brightgreen.svg)](#3-verified-benchmarks)

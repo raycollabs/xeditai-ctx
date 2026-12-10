@@ -3,6 +3,7 @@
 Repository and model name: **`xeditai-ctx`**.
 - **GitHub:** https://github.com/raycollabs/xeditai-ctx
 - **HuggingFace:** https://huggingface.co/xeditai/xeditai-ctx
+- **HuggingFace GGUF:** https://huggingface.co/xeditai/xeditai-ctx-GGUF
 - **Live Demo Space:** https://huggingface.co/spaces/xeditai/xeditai-ctx-demo
 - **Blog:** https://xeditai.com/blog/xeditai-ctx-system-one-curator
 
