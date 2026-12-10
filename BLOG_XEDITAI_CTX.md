@@ -11,8 +11,10 @@ Every naive shortcut breaks:
 - **Sliding windows (`last k`)** drop early constraints and keep recent distractors.
 - **Vector or BM25 search alone** misses structural rules and leaks cross-goal turns.
 
-To fix this, we built **`xeditai-ctx`** (an Apache-2.0 Python context engine and MCP server) and **`xeditai-ctx`** (a LoRA adapter on **Ternary Bonsai 2.5 27B**, trained with SFT and DPO).
+To fix this, we built **`xeditai-ctx`** (an Apache-2.0 Python context engine, MCP server, and LoRA adapter on **Ternary Bonsai 2.5 27B**, trained with SFT and DPO).
 `xeditai-ctx` runs locally as a private System One passthrough curator in front of **Gemini 4 Hydrogen**.
+- **Code & Benchmarks:** [github.com/raycollabs/xeditai-ctx](https://github.com/raycollabs/xeditai-ctx)
+- **Model Weights (GGUF & PEFT):** [huggingface.co/xeditai/xeditai-ctx](https://huggingface.co/xeditai/xeditai-ctx)
 
 ---
 
