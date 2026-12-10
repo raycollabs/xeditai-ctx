@@ -3,6 +3,7 @@
 Repository and model name: **`xeditai-ctx`**.
 - **GitHub:** https://github.com/raycollabs/xeditai-ctx
 - **HuggingFace:** https://huggingface.co/xeditai/xeditai-ctx
+- **Blog:** https://xeditai.com/blog/xeditai-ctx-system-one-curator
 
 `xeditai-ctx` is a standalone Python context engine for multi-turn coding agents and a LoRA adapter on Ternary Bonsai 2.5 27B that curates and compacts conversation history before a large downstream LLM runs.
 

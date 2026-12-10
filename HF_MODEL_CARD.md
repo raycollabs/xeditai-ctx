@@ -155,6 +155,7 @@ python -m xeditai_ctx.mcp_server
 
 - Trained strictly on synthetic multi-turn coding and agentic traces (`57` SFT + `8` DPO pairs) generated for this repository (`Apache-2.0`). Zero private ontology or user data was included.
 - **GitHub Repository:** [raycollabs/xeditai-ctx](https://github.com/raycollabs/xeditai-ctx)
+- **Blog Post:** [xeditai-ctx: System One Context Curator](https://xeditai.com/blog/xeditai-ctx-system-one-curator)
 - **Sibling System 1 Extractor:** [xeditai/laiaric-open](https://huggingface.co/xeditai/laiaric-open)
 - **System 1 Architecture Post:** [Are System One Models a game changer?](https://xeditai.com/blog/system-one-models-game-changer)
 
