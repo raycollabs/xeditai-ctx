@@ -6,6 +6,7 @@ cuda-cache/
 torch-cache/
 *.gguf
 adapter-v*/
+train/
 bench/work_a/
 bench/work_b/
 bench/*.log

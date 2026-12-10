@@ -15,8 +15,8 @@ sys.path.insert(0, str(ROOT / "bench"))
 
 from dataset import CASES, CURATOR_SCHEMA, CURATOR_SYSTEM_PROMPT
 
-ENGINE = Path(r"D:\llama.cpp-prism\build\bin\llama-server.exe")
-WEIGHTS = Path(r"D:\plans\laiampt-open-27b\weights\Ternary-Bonsai-2.5-27B-PTQ1_0.gguf")
+ENGINE = Path(os.environ.get("LLAMA_SERVER_BIN", "llama-server"))
+WEIGHTS = Path(os.environ.get("BONSAI_GGUF", "Ternary-Bonsai-2.5-27B-PTQ1_0.gguf"))
 PORT = 11537
 BASE_URL = f"http://127.0.0.1:{PORT}"
 
