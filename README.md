@@ -3,6 +3,7 @@
 Repository and model name: **`xeditai-ctx`**.
 - **GitHub:** https://github.com/raycollabs/xeditai-ctx
 - **HuggingFace:** https://huggingface.co/xeditai/xeditai-ctx
+- **Live Demo Space:** https://huggingface.co/spaces/xeditai/xeditai-ctx-demo
 - **Blog:** https://xeditai.com/blog/xeditai-ctx-system-one-curator
 
 `xeditai-ctx` is a standalone Python context engine for multi-turn coding agents and a LoRA adapter on Ternary Bonsai 2.5 27B that curates and compacts conversation history before a large downstream LLM runs.
@@ -34,6 +35,18 @@ Run the stdio MCP server:
 
 ```bash
 python -m xeditai_ctx.mcp_server
+```
+
+Run the OpenAI-compatible passthrough proxy:
+
+```bash
+python -m xeditai_ctx.proxy --port 11538 --dry-run
+```
+
+Run the 60-turn terminal demo:
+
+```bash
+python examples/demo_terminal.py
 ```
 
 ## Verified Benchmark Highlights

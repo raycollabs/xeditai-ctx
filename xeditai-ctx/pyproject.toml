@@ -9,5 +9,8 @@ description = "Standalone session, compaction, vector search, and cache-friendly
 requires-python = ">=3.11"
 dependencies = []
 
+[project.scripts]
+xeditai-ctx = "xeditai_ctx.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
