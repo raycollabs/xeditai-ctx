@@ -40,6 +40,10 @@ python -m xeditai_ctx.mcp_server
 3. **8-scenario suite (`xeditai-ctx-v4`):** `80.2%` total input token reduction (`789` vs `3978` tokens), `2.208s` average curator latency, and `94.9%` token reduction on 120-turn histories (`1.97s`).
 4. **Real code-editing A/B test (`curate_context` + Gemini 4 Hydrogen):** `84.1%` input token reduction (`151` vs `947` tokens), `2/2` unit tests pass, and protected file `src/auth/pkce.py` stays untouched.
 
-## License
+## License and Disclaimer
 
 Apache License 2.0. See `LICENSE`.
+
+All tests and benchmarks in this repository were run as documented, and the reported results are genuine for those test conditions.
+We provide the software, model weights, and benchmark scripts "as is", without warranty or guarantee of any kind.
+Users must evaluate suitability and assume full responsibility for any production use, outputs, or downstream effects.

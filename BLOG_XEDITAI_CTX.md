@@ -123,5 +123,7 @@ Where does the future go from here? We invite your thoughts on five questions:
 4. **DPO on Real Agent Trajectories:** If we reward `xeditai-ctx` directly on downstream `pytest` pass rate minus token cost, how much smaller can the curator model get (4B or 1.7B)?
 5. **Security Boundary at the Context Layer:** Should prompt-injection defense live inside the context curator (`sanitize_tool_text` + zero-authority wrappers) rather than trusting the downstream reasoning model?
 
-`xeditai-ctx` and `xeditai-ctx` show that small, private System One models can guard alignment, cut 90.9% of frontier input tokens, and keep code changes verified.
+`xeditai-ctx` shows that small, private System One models can guard alignment, cut 90.9% of frontier input tokens, and keep code changes verified.
 Which part of the orchestration symphony will you build first?
+
+*Disclaimer: All tests and benchmarks above were run as documented, and the reported results are genuine for those conditions. The code and model weights are provided "as is" under Apache License 2.0, without warranty or guarantee; users assume full responsibility for evaluating and deploying them.*

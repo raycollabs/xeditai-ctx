@@ -25,3 +25,9 @@ Evaluated on 6 realistic multi-turn scenarios (`12–120` turns) with isolated *
 | Gemini Raw (no curator) | 6212 | 0.0% | 0.0 | 100.0% |
 
 Note: Stock Ternary Bonsai 2.5 paired with `xeditai-ctx` achieves the same `90.9%` token reduction on these 6 scenarios. The measured advantage of `xeditai-ctx-v4` is `11.4%` lower curator latency (`2.603s` vs `2.937s`).
+
+## 4. Disclaimer
+
+All tests and benchmarks were run as documented, and the reported results are genuine for those test conditions.
+This model and its outputs are provided "as is" under Apache License 2.0, without warranty or guarantee.
+Users must verify outputs for their own workload and assume full responsibility for any use.

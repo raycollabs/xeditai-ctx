@@ -87,3 +87,11 @@ llama-server -m Ternary-Bonsai-2.5-27B-PTQ1_0.gguf --lora xeditai-ctx-v4-lora.gg
 ```
 
 Call `curate_context` from Python or via the `xeditai-ctx` stdio MCP server (`python -m xeditai_ctx.mcp_server`).
+
+---
+
+## Disclaimer
+
+All tests and benchmarks were run as documented, and the reported results are genuine for those test conditions.
+This model and accompanying code are provided "as is" under Apache License 2.0, without warranty or guarantee.
+Users must validate outputs for their own use case and assume full responsibility for any deployment.
