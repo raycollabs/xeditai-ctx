@@ -6,8 +6,30 @@ build-backend = "setuptools.build_meta"
 name = "xeditai-ctx"
 version = "0.1.0"
 description = "Standalone session, compaction, vector search, and cache-friendly prompt assembly"
+readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.11"
+authors = [
+  { name = "Ray Collabs", email = "213793624+raycollabs@users.noreply.github.com" },
+]
+keywords = ["context-curation", "coding-agents", "llm", "mcp", "system-1", "xeditai"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+]
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/raycollabs/xeditai-ctx"
+Repository = "https://github.com/raycollabs/xeditai-ctx"
+"HuggingFace Model" = "https://huggingface.co/xeditai/xeditai-ctx"
+"HuggingFace GGUF" = "https://huggingface.co/xeditai/xeditai-ctx-GGUF"
+Blog = "https://xeditai.com/blog/xeditai-ctx-system-one-curator"
 
 [project.scripts]
 xeditai-ctx = "xeditai_ctx.cli:main"
