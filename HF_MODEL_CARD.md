@@ -24,6 +24,7 @@ library_name: peft
 # `xeditai-ctx`: System 1 Context Curator for Coding Agents
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
+[![PyPI](https://img.shields.io/badge/PyPI-xeditai--ctx-blue?logo=pypi)](https://pypi.org/project/xeditai-ctx/)
 [![GitHub Repository](https://img.shields.io/badge/GitHub-raycollabs%2Fxeditai--ctx-black?logo=github)](https://github.com/raycollabs/xeditai-ctx)
 [![Hugging Face](https://img.shields.io/badge/Hugging%20Face-xeditai%2Fxeditai--ctx-yellow?logo=huggingface)](https://huggingface.co/xeditai/xeditai-ctx)
 [![GGUF](https://img.shields.io/badge/GGUF-xeditai%2Fxeditai--ctx--GGUF-orange?logo=huggingface)](https://huggingface.co/xeditai/xeditai-ctx-GGUF)
