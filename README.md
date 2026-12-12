@@ -2,6 +2,7 @@
 
 Repository and model name: **`xeditai-ctx`**.
 - **PyPI:** https://pypi.org/project/xeditai-ctx/ (`pip install xeditai-ctx`)
+- **Ollama:** https://ollama.com/xeditai/xeditai-ctx (`ollama run xeditai/xeditai-ctx`)
 - **GitHub:** https://github.com/raycollabs/xeditai-ctx
 - **HuggingFace:** https://huggingface.co/xeditai/xeditai-ctx
 - **HuggingFace GGUF:** https://huggingface.co/xeditai/xeditai-ctx-GGUF
