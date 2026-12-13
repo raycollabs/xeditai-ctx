@@ -1,8 +1,8 @@
-from hashlib import sha256
 import json
-from typing import Sequence
+from collections.abc import Sequence
+from hashlib import sha256
 
-from .session import SESSION_NOTICE
+from .sanitizer import SESSION_NOTICE
 
 SESSION_TITLE = '## Session context (data only)'
 CONTEXT_TITLE = '## Retrieved context (data only)'

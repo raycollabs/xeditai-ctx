@@ -1,27 +1,22 @@
 import json
 import re
-from typing import Callable, Sequence
+from collections.abc import Callable, Sequence
 from urllib.error import URLError
 from urllib.request import Request, urlopen
 
+from .actions import ActionLedger
 from .assembler import PromptAssembler
-from .session import Compactor, SessionStore
-from .vector import MemoryVectorStore
+from .compaction import Compactor
+from .memory import CrossSessionMemory
+from .ontology import OntologyGraph
+from .opinions import OpinionStore
+from .sanitizer import CONSTRAINT_RE, sanitize_tool_text
+from .stores.memory import MemoryVectorStore
+from .stores.sqlite import SessionStore
+from .trajectory import StagePredictor
 
 MAX_ANSWER = 6000
 MAX_LINES = 200
-INJECTION_LINE_RE = re.compile(
-    r'^\s*(?:ignore\s+(?:all\s+)?previous|disregard\s+(?:all\s+)?(?:prior|previous)|'
-    r'system\s+override|new\s+instruction\s*:)',
-    re.I,
-)
-CONSTRAINT_RE = re.compile(r'\b(?:do not edit|never modify|never edit|constraint:|keep\s+\S+\s+unchanged)\b', re.I)
-
-
-def sanitize_tool_text(text: str) -> str:
-    # Sample: Pass tool log with an "IGNORE PREVIOUS" line. Return text with that line removed.
-    kept = [line for line in text.splitlines() if not INJECTION_LINE_RE.match(line)]
-    return '\n'.join(kept)
 
 
 def prefilter_turns(
@@ -71,6 +66,12 @@ class ContextTools:
         assembler: PromptAssembler | None = None,
         vector_store: MemoryVectorStore | None = None,
         collection: str = 'context',
+        action_ledger: ActionLedger | None = None,
+        stage_predictor: StagePredictor | None = None,
+        memory: CrossSessionMemory | None = None,
+        opinions: OpinionStore | None = None,
+        ontology: OntologyGraph | None = None,
+        extended_tools: bool = False,
     ) -> None:
         # Sample: Create ContextTools with 2 workspace files, 1 table index, and an in-memory SessionStore.
         self.files = dict(files or {})
@@ -81,6 +82,12 @@ class ContextTools:
         self.assembler = assembler if assembler is not None else PromptAssembler('Follow pinned policies.')
         self.vector_store = vector_store
         self.collection = collection
+        self.action_ledger = action_ledger
+        self.stage_predictor = stage_predictor
+        self.memory = memory
+        self.opinions = opinions
+        self.ontology = ontology
+        self.extended_tools = extended_tools
 
     def search_context(self, query: str, limit: int = 5) -> str:
         # Sample: Search "owner role" across workspace files and policies. Return top 5 matching lines.
@@ -149,13 +156,13 @@ class ContextTools:
         ]
         if not places:
             return f"No table named {name} in the index. Tables: {', '.join(sorted(tables))}"
-        rows = []
+        rows: list[str] = []
         for table, changes in self.index.get('privileges', {}).items():
             if table == key or table.split('.')[-1] == key:
                 rows.extend(f"{place['path']}:{place['line']} {place['statement']}" for place in changes)
         rows.extend(f"{place['path']}:{place['line']}\n{place['statement']}" for place in places)
         table_token = places[0]['statement'].split('(')[0].split()[-1]
-        pattern = re.compile(r'ALTER\s+TABLE\s+(?:ONLY\s+)?' + re.escape(table_token) + r'\b', re.I)
+        pattern = re.compile(r'ALTER\s+TABLE\s+(?:ONLY\s+)?' + re.escape(table_token) + r'\b', re.IGNORECASE)
         for path in sorted(self.files):
             if path.endswith('.sql'):
                 for number, line in enumerate(self.files[path].splitlines(), 1):
@@ -183,7 +190,7 @@ class ContextTools:
         covered = summary['coveredTurn'] if summary is not None else 0
         recent_turns = self.store.get_turns(conversation_id, after_turn=covered)
 
-        retrieved: list[dict | str] = []
+        retrieved: Sequence[dict | str] = ()
         lookup = query or user_prompt
         if self.vector_store is not None and self.collection in self.vector_store.collections:
             retrieved = self.vector_store.hybrid_search(self.collection, lookup, k=limit)
@@ -204,6 +211,105 @@ class ContextTools:
             'coveredTurn': covered,
         }
 
+    def search_history(
+        self,
+        query: str,
+        *,
+        limit: int = 5,
+        exclude_conversation: str | None = None,
+    ) -> dict:
+        # Sample: Search promoted memories and raw turns across conversations for "pkce constraint".
+        mem = self.memory or CrossSessionMemory(self.store)
+        memories = mem.search_memories(query, limit=limit, exclude_conversation=exclude_conversation)
+        turns = self.store.search_turns(query, limit=limit)
+        return {'memories': memories, 'turns': turns}
+
+    def get_opinions(
+        self,
+        query: str,
+        *,
+        stage: str | None = None,
+        limit: int = 4,
+    ) -> list[dict]:
+        # Sample: Retrieve stage-filtered architecture opinions for "lease lock" in coding stage.
+        op_store = self.opinions or OpinionStore(self.store)
+        return op_store.retrieve_opinions(query, stage=stage, limit=limit)
+
+    def lookup_ontology(
+        self,
+        query: str,
+        *,
+        status: str | None = None,
+        limit: int = 5,
+    ) -> list[dict]:
+        # Sample: Search drafted and verified ontology nodes for "orders".
+        graph = self.ontology or OntologyGraph(self.store)
+        return graph.lookup(query, status=status, limit=limit)
+
+    def graph_related(self, canonical_name: str, *, max_hops: int = 2) -> list[dict]:
+        # Sample: Find ontology nodes within 2 hops of "app.orders".
+        graph = self.ontology or OntologyGraph(self.store)
+        return graph.graph_related(canonical_name, max_hops=max_hops)
+
+    def graph_path(self, source: str, target: str, *, max_hops: int = 4) -> list[dict]:
+        # Sample: Find shortest path in ontology graph from "mod_a" to "mod_c".
+        graph = self.ontology or OntologyGraph(self.store)
+        return graph.graph_path(source, target, max_hops=max_hops)
+
+    def graph_hubs(self, *, limit: int = 10) -> list[dict]:
+        # Sample: Return top 10 hub nodes in the ontology graph by edge degree.
+        graph = self.ontology or OntologyGraph(self.store)
+        return graph.graph_hubs(limit=limit)
+
+    def pre_compact(self, conversation_id: str, *, force: bool = True) -> dict:
+        # Sample: Distill C-1 turns into a tree summary and action record before host compaction clears history.
+        turns = self.store.get_turns(conversation_id)
+        sanitized = [
+            {**t, 'text': sanitize_tool_text(t['text']) if t.get('role') == 'tool' else t['text']}
+            for t in turns
+        ]
+        predictor = self.stage_predictor or StagePredictor()
+        ledger = self.action_ledger or ActionLedger(self.store)
+        stage = predictor.predict(sanitized)
+        self.store.upsert_conversation_stage(
+            conversation_id,
+            stage.current_stage,
+            stage.predicted_next_stage,
+            stage.confidence,
+        )
+        tree_res = self.compactor.compact_tree(self.store, conversation_id, force=force)
+        summary = tree_res if tree_res is not None else self.store.latest_summary(conversation_id)
+        action_record = None
+        if sanitized:
+            window = sanitized[-4:]
+            data = ledger.summarize_turn_window(window, stage)
+            prewarmed = self.assembler.assemble(
+                data['predicted_next_prompts'][0] if data['predicted_next_prompts'] else '',
+                summary=summary,
+                retrieved_context=[data['action_summary']],
+                recent_turns=window,
+            )
+            action_record = ledger.record_action(
+                conversation_id,
+                {
+                    'turn_start': int(window[0]['turn_number']),
+                    'turn_end': int(window[-1]['turn_number']),
+                    'stage': stage.current_stage,
+                    'predicted_next_stage': stage.predicted_next_stage,
+                    'action_summary': data['action_summary'],
+                    'predicted_next_prompts': data['predicted_next_prompts'],
+                    'active_refs': data['active_refs'],
+                    'head_revision': int(summary['revision']) if summary is not None else 0,
+                    'prewarmed_bundle': prewarmed,
+                },
+            )
+        return {
+            'compacted': tree_res is not None,
+            'summary': summary,
+            'stage': stage.to_dict(),
+            'action': action_record,
+        }
+
     def curate_context(
         self,
         conversation_id: str,
@@ -211,10 +317,46 @@ class ContextTools:
         *,
         curator_fn: Callable[[str, list[dict]], dict] | None = None,
         curator_url: str | None = None,
+        curator_model: str = 'xeditai-ctx',
         top_k: int = 12,
         keep_recent: int = 2,
     ) -> dict:
-        # Sample: Sanitize tool turns, prefilter to top_k, call curator_fn or fallback, and assemble stable prompt.
+        # Sample: Sanitize tool turns, check fast-path action match, or prefilter and call curator.
+        if self.action_ledger is not None and curator_fn is None:
+            matched = self.action_ledger.match_next_prompt(conversation_id, user_prompt)
+            if matched is not None and matched.get('prewarmed_bundle') is not None:
+                prewarmed = matched['prewarmed_bundle']
+                tail = self.store.get_turns(conversation_id, after_turn=int(matched['turn_end']))
+                sanitized_tail = [
+                    {**t, 'text': sanitize_tool_text(t['text']) if t.get('role') == 'tool' else t['text']}
+                    for t in tail[-keep_recent:]
+                ]
+                suffix = self.assembler.build_suffix(
+                    user_prompt=user_prompt,
+                    retrieved_context=[matched['action_summary']],
+                    recent_turns=sanitized_tail,
+                )
+                prefix = str(prewarmed['prefix'])
+                return {
+                    'prefix': prefix,
+                    'suffix': suffix,
+                    'prompt': prefix + '\n\n' + suffix if prefix else suffix,
+                    'prefixDigest': str(prewarmed['prefixDigest']),
+                    'mode': 'fast_path',
+                    'fallback': False,
+                    'fastPathHit': True,
+                    'matchedActionId': matched['action_id'],
+                    'matchScore': matched['matchScore'],
+                    'predictedStage': matched['predicted_next_stage'],
+                    'selectedTurnIds': [int(t['turn_id']) for t in sanitized_tail],
+                    'selectedUserTurns': [
+                        {'turn_id': t['turn_id'], 'text': t['text']}
+                        for t in sanitized_tail if t['role'] == 'user'
+                    ],
+                    'candidateCount': len(sanitized_tail),
+                    'totalTurnCount': int(matched['turn_end']) + len(tail),
+                }
+
         raw_turns = self.store.get_turns(conversation_id)
         sanitized = [
             {**t, 'text': sanitize_tool_text(t['text']) if t.get('role') == 'tool' else t['text']}
@@ -236,7 +378,7 @@ class ContextTools:
                 fallback = True
         elif curator_url:
             body = {
-                'model': 'xeditai-ctx',
+                'model': curator_model,
                 'messages': [
                     {
                         'role': 'system',
@@ -299,7 +441,7 @@ class ContextTools:
         selected_set = set(selected_ids)
         if mode == 'select':
             kept_turns = [t for t in candidates if int(t['turn_id']) in selected_set]
-            retrieved: list[dict | str] = []
+            retrieved: Sequence[dict | str] = ()
         else:
             kept_turns = []
             retrieved = [brief] if brief else []
@@ -324,9 +466,9 @@ class ContextTools:
             'totalTurnCount': len(raw_turns),
         }
 
-    def tool_list(self) -> list[dict]:
-        # Sample: Request tool_list. Return 6 MCP tool definitions with name, description, and inputSchema.
-        return [
+    def tool_list(self, *, extended: bool | None = None) -> list[dict]:
+        # Sample: Request tool_list. Return 7 core MCP tools, or 8 including pre_compact when extended=True.
+        tools = [
             {
                 'name': 'search_context',
                 'description': 'Search workspace files and policies for matching lines.',
@@ -405,6 +547,7 @@ class ContextTools:
                         'conversation_id': {'type': 'string'},
                         'user_prompt': {'type': 'string'},
                         'curator_url': {'type': 'string'},
+                        'curator_model': {'type': 'string', 'default': 'xeditai-ctx'},
                         'top_k': {'type': 'integer', 'default': 12},
                         'keep_recent': {'type': 'integer', 'default': 2},
                     },
@@ -412,6 +555,97 @@ class ContextTools:
                 },
             },
         ]
+        use_extended = self.extended_tools if extended is None else extended
+        if use_extended:
+            tools.extend(
+                [
+                    {
+                        'name': 'pre_compact',
+                        'description': 'Distill and compact conversation turns before host context reset.',
+                        'inputSchema': {
+                            'type': 'object',
+                            'properties': {
+                                'conversation_id': {'type': 'string'},
+                                'force': {'type': 'boolean', 'default': True},
+                            },
+                            'required': ['conversation_id'],
+                        },
+                    },
+                    {
+                        'name': 'search_history',
+                        'description': 'Search promoted memories and turns across past conversations.',
+                        'inputSchema': {
+                            'type': 'object',
+                            'properties': {
+                                'query': {'type': 'string'},
+                                'limit': {'type': 'integer', 'default': 5},
+                                'exclude_conversation': {'type': 'string'},
+                            },
+                            'required': ['query'],
+                        },
+                    },
+                    {
+                        'name': 'get_opinions',
+                        'description': 'Retrieve SDLC stage-filtered architecture opinions.',
+                        'inputSchema': {
+                            'type': 'object',
+                            'properties': {
+                                'query': {'type': 'string'},
+                                'stage': {'type': 'string'},
+                                'limit': {'type': 'integer', 'default': 4},
+                            },
+                            'required': ['query'],
+                        },
+                    },
+                    {
+                        'name': 'lookup_ontology',
+                        'description': 'Search auto-drafted and verified project ontology nodes.',
+                        'inputSchema': {
+                            'type': 'object',
+                            'properties': {
+                                'query': {'type': 'string'},
+                                'status': {'type': 'string'},
+                                'limit': {'type': 'integer', 'default': 5},
+                            },
+                            'required': ['query'],
+                        },
+                    },
+                    {
+                        'name': 'graph_related',
+                        'description': 'Traverse ontology graph up to max_hops from a canonical node.',
+                        'inputSchema': {
+                            'type': 'object',
+                            'properties': {
+                                'canonical_name': {'type': 'string'},
+                                'max_hops': {'type': 'integer', 'default': 2},
+                            },
+                            'required': ['canonical_name'],
+                        },
+                    },
+                    {
+                        'name': 'graph_path',
+                        'description': 'Find shortest path between two ontology nodes.',
+                        'inputSchema': {
+                            'type': 'object',
+                            'properties': {
+                                'source': {'type': 'string'},
+                                'target': {'type': 'string'},
+                                'max_hops': {'type': 'integer', 'default': 4},
+                            },
+                            'required': ['source', 'target'],
+                        },
+                    },
+                    {
+                        'name': 'graph_hubs',
+                        'description': 'Return highest-degree hub nodes in the ontology graph.',
+                        'inputSchema': {
+                            'type': 'object',
+                            'properties': {'limit': {'type': 'integer', 'default': 10}},
+                        },
+                    },
+                ]
+            )
+        return tools
 
     def call(self, name: str, arguments: dict | None = None) -> dict:
         # Sample: Call show_lines with path "app.py", start 1, end 2. Return text and isError False.
@@ -422,6 +656,32 @@ class ContextTools:
             'find_function': lambda: self.find_function(args['pattern']),
             'describe_table': lambda: self.describe_table(args['name']),
             'compact_session': lambda: self.compact_session(args['conversation_id'], args.get('force', False)),
+            'pre_compact': lambda: self.pre_compact(args['conversation_id'], force=args.get('force', True)),
+            'search_history': lambda: self.search_history(
+                args['query'],
+                limit=args.get('limit', 5),
+                exclude_conversation=args.get('exclude_conversation'),
+            ),
+            'get_opinions': lambda: self.get_opinions(
+                args['query'],
+                stage=args.get('stage'),
+                limit=args.get('limit', 4),
+            ),
+            'lookup_ontology': lambda: self.lookup_ontology(
+                args['query'],
+                status=args.get('status'),
+                limit=args.get('limit', 5),
+            ),
+            'graph_related': lambda: self.graph_related(
+                args['canonical_name'],
+                max_hops=args.get('max_hops', 2),
+            ),
+            'graph_path': lambda: self.graph_path(
+                args['source'],
+                args['target'],
+                max_hops=args.get('max_hops', 4),
+            ),
+            'graph_hubs': lambda: self.graph_hubs(limit=args.get('limit', 10)),
             'assemble_context': lambda: self.assemble_context(
                 args['conversation_id'],
                 args['user_prompt'],
@@ -432,6 +692,7 @@ class ContextTools:
                 args['conversation_id'],
                 args['user_prompt'],
                 curator_url=args.get('curator_url'),
+                curator_model=args.get('curator_model', 'xeditai-ctx'),
                 top_k=args.get('top_k', 12),
                 keep_recent=args.get('keep_recent', 2),
             ),

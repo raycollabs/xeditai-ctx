@@ -9,22 +9,25 @@ Repository and model name: **`xeditai-ctx`**.
 - **Live Demo Space:** https://huggingface.co/spaces/xeditai/xeditai-ctx-demo
 - **Blog:** https://xeditai.com/blog/xeditai-ctx-system-one-curator
 
-`xeditai-ctx` is a standalone Python context engine for multi-turn coding agents and a LoRA adapter on Ternary Bonsai 2.5 27B that curates and compacts conversation history before a large downstream LLM runs.
+`xeditai-ctx` is a standalone Python context engine for multi-turn coding agents and a LoRA adapter on Ternary Bonsai 2.5 27B that curates, compacts, and indexes conversation history before a large downstream LLM runs.
 
-## Architecture
+## Architecture (`v0.2.0`)
 
-1. **Sanitize tool outputs:** `sanitize_tool_text` strips injected directives from tool logs.
-2. **Two-stage funnel:** `prefilter_turns` uses `MemoryVectorStore` (BM25 plus cosine) to narrow 100+ turn histories to top candidates while keeping recent turns and negative constraints.
-3. **Curate (`select` or `compact`):** `xeditai-ctx` selects verbatim turn IDs for short turns, or compacts bloated logs into a concise brief.
-4. **Stable-prefix assembly:** `PromptAssembler` keeps system rules and compacted summaries in a frozen prefix for downstream KV-cache hits, and places curated turns in a volatile suffix.
+1. **Sanitize & redact:** `sanitizer.py` strips injected directives (`sanitize_tool_text`) and redacts secrets (`redact_secrets`) before persistence.
+2. **Next-prompt fast path & background worker:** `trajectory.py`, `actions.py`, and `worker.py` predict SDLC stage transitions (`design | coding | testing | deployment`), index summarized actions, and warm `PromptAssembler` bundles asynchronously while the model responds (`< 10 ms` fast-path hit on matching follow-ups). Optional `[durable]` extra delegates worker leases, retries, and checkpoints to `agencovery`.
+3. **128k hierarchical tree compaction:** `compaction.py` runs fanout-4 tree merges preserving constraints, `refs`, and data-only framing (`SESSION_NOTICE`).
+4. **Cross-session memory, opinions & auto-ontology:** `memory.py` promotes and searches findings across conversations, `opinions.py` retrieves stage-filtered architecture guidance, and `ontology.py` drafts Python AST / SQL DDL / conversation graphs with conflict detection, multi-hop traversal, and an evaluation gate.
+5. **Pluggable stores & Obsidian sync:** Zero-dependency `SqliteContextStore` by default, optional `PostgresContextStore` (`[pg]`, `pgvector` HNSW + `tsvector` + RLS), and bi-directional `ObsidianVaultSync` respecting `human_locked` edits.
 
-## Package Layout
+See [ARCHITECTURE.md](docs/ARCHITECTURE.md), [SCHEMA.md](docs/SCHEMA.md), [MCP_TOOLS.md](docs/MCP_TOOLS.md), [SECURITY.md](docs/SECURITY.md), and [BENCHMARKS.md](docs/BENCHMARKS.md).
 
-- `xeditai-ctx/src/xeditai_ctx/vector.py`: `VectorPort` and `MemoryVectorStore`.
-- `xeditai-ctx/src/xeditai_ctx/session.py`: SQLite `SessionStore` with `goal_id` filtering and `Compactor` (`128,000` default token threshold).
-- `xeditai-ctx/src/xeditai_ctx/assembler.py`: `PromptAssembler` with stable prefix and volatile suffix.
-- `xeditai-ctx/src/xeditai_ctx/tools.py`: `ContextTools` (`search_context`, `show_lines`, `find_function`, `describe_table`, `compact_session`, `assemble_context`, `curate_context`).
-- `xeditai-ctx/src/xeditai_ctx/mcp_server.py`: JSON-RPC stdio MCP server.
+## Installation & Optional Extras
+
+```bash
+pip install xeditai-ctx              # Zero external dependencies (Python 3.11+ stdlib + SQLite)
+pip install "xeditai-ctx[pg]"        # PostgreSQL + pgvector backend (psycopg)
+pip install "xeditai-ctx[durable]"   # Durable background worker leases & recovery (agencovery)
+```
 
 ## Quickstart
 
@@ -34,16 +37,25 @@ Run unit tests and checks:
 python run_checks.py
 ```
 
-Run the stdio MCP server:
+Run the stdio MCP server (with optional read-only RBAC and extended graph/history tools):
 
 ```bash
-python -m xeditai_ctx.mcp_server
+xeditai-ctx mcp --session-db ctx.db --role editor --extended-tools
 ```
 
-Run the OpenAI-compatible passthrough proxy:
+Run the OpenAI-compatible passthrough proxy (with Ollama or `llama-server` curator):
 
 ```bash
-python -m xeditai_ctx.proxy --port 11538 --dry-run
+xeditai-ctx proxy --port 11538 --session-db ctx.db --curator-url http://127.0.0.1:11434 --curator-model xeditai/xeditai-ctx:q4_k_s --dry-run
+```
+
+Run background curation worker, `pre-compact` hook, auto-ontology CLI, or Obsidian sync:
+
+```bash
+xeditai-ctx worker --session-db ctx.db --once
+xeditai-ctx pre-compact --session-db ctx.db --conversation-id c-1
+xeditai-ctx ontology draft --session-db ctx.db --root .
+xeditai-ctx vault-sync --session-db ctx.db --vault-dir ./vault
 ```
 
 Run the 60-turn terminal demo:
@@ -54,10 +66,11 @@ python examples/demo_terminal.py
 
 ## Verified Benchmark Highlights
 
-1. **Unit tests:** `10/10` pass in `0.008s` with zero external database dependencies.
-2. **24-scenario 5-arm comparison (`COMPARISON_24_RESULTS.md`):** `xeditai-ctx-v4` gets `100.0%` required recall and `83.3%` exact clean pass in `2.01s` average latency, vs `0.0%` clean pass for sliding window and `8.3%` for hybrid BM25 plus cosine.
-3. **8-scenario suite (`xeditai-ctx-v4`):** `80.2%` total input token reduction (`789` vs `3978` tokens), `2.208s` average curator latency, and `94.9%` token reduction on 120-turn histories (`1.97s`).
-4. **Real code-editing A/B test (`curate_context` + Gemini 4 Hydrogen):** `84.1%` input token reduction (`151` vs `947` tokens), `2/2` unit tests pass, and protected file `src/auth/pkce.py` stays untouched.
+1. **Unit & security suite (`v0.2.0`):** `36/36` offline tests pass (`1` live Postgres test skip-guarded when `XEDITAI_CTX_TEST_PG_DSN` is unset); `ruff` and `mypy` pass cleanly across all 22 source files.
+2. **Live GPU proxy + fast-path (`v0.2.0`):** `2.46s` GPU curator turn followed by `5.51 ms` `ActionLedger` fast-path hit on matching follow-up turn.
+3. **24-scenario 5-arm comparison (`COMPARISON_24_RESULTS.md`):** `xeditai-ctx-v4` gets `100.0%` required recall and `83.3%` exact clean pass in `1.76s–2.01s` average latency, vs `0.0%` clean pass for sliding window and `8.3%` for hybrid BM25 plus cosine.
+4. **8-scenario suite (`xeditai-ctx-v4`):** `80.2%–80.4%` total input token reduction (`781–789` vs `3978` tokens), `2.21s–2.36s` average curator latency, and `94.9%` token reduction on 120-turn histories (`1.97s–2.00s`).
+5. **Real code-editing A/B test (`curate_context` + Gemini 4 Hydrogen):** `84.1%` input token reduction (`151` vs `947` tokens), `2/2` unit tests pass, and protected file `src/auth/pkce.py` stays untouched.
 
 ## License and Disclaimer
 

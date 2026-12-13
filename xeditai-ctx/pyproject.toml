@@ -4,15 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "xeditai-ctx"
-version = "0.1.0"
-description = "Standalone session, compaction, vector search, and cache-friendly prompt assembly"
+version = "0.2.0"
+description = "Standalone session, compaction, predictive action matching, auto-ontology, and cache-friendly prompt assembly"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.11"
 authors = [
   { name = "Ray Collabs", email = "213793624+raycollabs@users.noreply.github.com" },
 ]
-keywords = ["context-curation", "coding-agents", "llm", "mcp", "system-1", "xeditai"]
+keywords = ["context-curation", "coding-agents", "llm", "mcp", "ontology", "system-1", "xeditai"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
@@ -20,9 +20,15 @@ classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = []
+
+[project.optional-dependencies]
+pg = ["psycopg[binary]>=3.2"]
+durable = ["agencovery>=0.3"]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.10"]
 
 [project.urls]
 Homepage = "https://github.com/raycollabs/xeditai-ctx"
@@ -36,3 +42,18 @@ xeditai-ctx = "xeditai_ctx.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "N", "RUF"]
+ignore = ["E501", "N818"]
+
+[tool.mypy]
+python_version = "3.11"
+mypy_path = "src"
+files = ["src"]
+ignore_missing_imports = true
