@@ -4,6 +4,7 @@ from typing import Any
 
 from .sanitizer import CONSTRAINT_RE, MEMORY_NOTICE, redact_secrets, sanitize_tool_text
 from .stores.memory import MemoryVectorStore
+from .stores.postgres import PostgresContextStore
 from .stores.sqlite import SqliteContextStore
 
 _BUGFIX_RE = re.compile(r'\b(?:fixed|root cause|resolved|regression|workaround|patch)\b', re.IGNORECASE)
@@ -21,8 +22,8 @@ def _infer_kind_and_utility(text: str) -> tuple[str, float] | None:
 
 
 class CrossSessionMemory:
-    def __init__(self, store: SqliteContextStore) -> None:
-        # Sample: Bind CrossSessionMemory to a SqliteContextStore for cross-conversation search and promotion.
+    def __init__(self, store: SqliteContextStore | PostgresContextStore) -> None:
+        # Sample: Bind CrossSessionMemory to SqliteContextStore or PostgresContextStore for search and promotion.
         self.store = store
 
     def promote_from_turns(

@@ -12,7 +12,8 @@ from .ontology import OntologyGraph
 from .opinions import OpinionStore
 from .sanitizer import CONSTRAINT_RE, sanitize_tool_text
 from .stores.memory import MemoryVectorStore
-from .stores.sqlite import SessionStore
+from .stores.postgres import PostgresContextStore
+from .stores.sqlite import SessionStore, SqliteContextStore
 from .trajectory import StagePredictor
 
 MAX_ANSWER = 6000
@@ -61,7 +62,7 @@ class ContextTools:
         files: dict[str, str] | None = None,
         policies: Sequence[dict] = (),
         index: dict | None = None,
-        store: SessionStore | None = None,
+        store: SqliteContextStore | PostgresContextStore | None = None,
         compactor: Compactor | None = None,
         assembler: PromptAssembler | None = None,
         vector_store: MemoryVectorStore | None = None,

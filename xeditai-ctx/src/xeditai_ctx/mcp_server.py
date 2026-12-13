@@ -4,8 +4,13 @@ import sys
 from dataclasses import dataclass
 from typing import Any
 
-from .stores.sqlite import SessionStore
+from .actions import ActionLedger
+from .memory import CrossSessionMemory
+from .ontology import OntologyGraph
+from .opinions import OpinionStore
+from .stores import add_store_arguments, open_context_store
 from .tools import ContextTools
+from .trajectory import StagePredictor
 
 PROTOCOL = '2024-11-05'
 SERVER = {'name': 'xeditai-ctx', 'version': '0.2.0'}
@@ -84,14 +89,37 @@ def serve(tools: ContextTools, stdin: Any = None, stdout: Any = None, *, auth: A
             out_stream.flush()
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--session-db')
+def main(argv: list[str] | None = None) -> None:
+    # Sample: Run "xeditai-ctx mcp --session-db ctx.db --role editor --extended-tools" with Phase 3 tools wired.
+    parser = argparse.ArgumentParser(prog='xeditai-ctx mcp')
+    add_store_arguments(parser)
     parser.add_argument('--role', default='editor', choices=['viewer', 'editor', 'admin'])
     parser.add_argument('--extended-tools', action='store_true')
-    options = parser.parse_args()
-    auth = AuthScope(role=options.role)
-    serve(ContextTools(store=SessionStore(options.session_db), extended_tools=options.extended_tools), auth=auth)
+    options = parser.parse_args(argv)
+    auth = AuthScope(
+        tenant_id=options.tenant_id,
+        principal_id=options.principal_id,
+        role=options.role,
+    )
+    store = open_context_store(
+        options.session_db,
+        pg_dsn=options.pg_dsn,
+        tenant_id=options.tenant_id,
+        principal_id=options.principal_id,
+    )
+    try:
+        tools = ContextTools(
+            store=store,
+            action_ledger=ActionLedger(store),
+            stage_predictor=StagePredictor(),
+            memory=CrossSessionMemory(store),
+            opinions=OpinionStore(store, seed_defaults=(options.role != 'viewer')),
+            ontology=OntologyGraph(store),
+            extended_tools=options.extended_tools,
+        )
+        serve(tools, auth=auth)
+    finally:
+        store.close()
 
 
 if __name__ == '__main__':

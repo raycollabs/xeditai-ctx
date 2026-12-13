@@ -9,6 +9,7 @@ from .memory import CrossSessionMemory
 from .ontology import OntologyGraph
 from .opinions import OpinionStore
 from .sanitizer import sanitize_tool_text
+from .stores.postgres import PostgresContextStore
 from .stores.sqlite import SqliteContextStore
 from .trajectory import StagePredictor
 
@@ -16,7 +17,7 @@ from .trajectory import StagePredictor
 class BackgroundCuratorWorker:
     def __init__(
         self,
-        store: SqliteContextStore,
+        store: SqliteContextStore | PostgresContextStore,
         *,
         assembler: PromptAssembler | None = None,
         compactor: Compactor | None = None,

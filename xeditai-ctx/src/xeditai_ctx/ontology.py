@@ -6,6 +6,7 @@ from typing import Any
 
 from .sanitizer import CONSTRAINT_RE, sanitize_tool_text
 from .stores.memory import MemoryVectorStore
+from .stores.postgres import PostgresContextStore
 from .stores.sqlite import SqliteContextStore
 
 _CREATE_TABLE_RE = re.compile(
@@ -29,8 +30,8 @@ def _module_name_from_path(path: str) -> str:
 
 
 class OntologyGraph:
-    def __init__(self, store: SqliteContextStore, *, namespace: str = 'default') -> None:
-        # Sample: Bind OntologyGraph to SqliteContextStore under namespace "default".
+    def __init__(self, store: SqliteContextStore | PostgresContextStore, *, namespace: str = 'default') -> None:
+        # Sample: Bind OntologyGraph to context store under namespace "default".
         self.store = store
         self.namespace = namespace
 

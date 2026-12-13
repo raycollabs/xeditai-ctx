@@ -3,6 +3,7 @@ from typing import Any
 
 from .sanitizer import OPINION_NOTICE
 from .stores.memory import MemoryVectorStore
+from .stores.postgres import PostgresContextStore
 from .stores.sqlite import SqliteContextStore
 
 DEFAULT_OPINIONS: tuple[dict[str, Any], ...] = (
@@ -50,8 +51,8 @@ DEFAULT_OPINIONS: tuple[dict[str, Any], ...] = (
 
 
 class OpinionStore:
-    def __init__(self, store: SqliteContextStore, *, seed_defaults: bool = True) -> None:
-        # Sample: Initialize OpinionStore with SqliteContextStore and seed default SDLC opinions.
+    def __init__(self, store: SqliteContextStore | PostgresContextStore, *, seed_defaults: bool = True) -> None:
+        # Sample: Initialize OpinionStore with context store and seed default SDLC opinions.
         self.store = store
         if seed_defaults:
             self.seed_defaults()

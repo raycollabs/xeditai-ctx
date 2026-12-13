@@ -4,20 +4,38 @@ import sys
 from pathlib import Path
 
 from . import mcp_server, proxy
+from .memory import CrossSessionMemory
 from .ontology import OntologyGraph
-from .stores.sqlite import SqliteContextStore
+from .opinions import OpinionStore
+from .stores import ContextStore, add_store_arguments, open_context_store
 from .tools import ContextTools
 from .vault_sync import ObsidianVaultSync
 from .worker import BackgroundCuratorWorker
 
 
+def _require_store(parser: argparse.ArgumentParser, args: argparse.Namespace) -> ContextStore:
+    if not args.session_db and not args.pg_dsn:
+        parser.error('one of --session-db or --pg-dsn is required')
+    return open_context_store(
+        args.session_db,
+        pg_dsn=args.pg_dsn,
+        tenant_id=args.tenant_id,
+        principal_id=args.principal_id,
+    )
+
+
 def _run_worker(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog='xeditai-ctx worker')
-    parser.add_argument('--session-db', required=True)
+    add_store_arguments(parser)
     parser.add_argument('--once', action='store_true')
     args = parser.parse_args(argv)
-    store = SqliteContextStore(args.session_db)
-    worker = BackgroundCuratorWorker(store)
+    store = _require_store(parser, args)
+    worker = BackgroundCuratorWorker(
+        store,
+        memory=CrossSessionMemory(store),
+        opinions=OpinionStore(store),
+        ontology=OntologyGraph(store),
+    )
     try:
         if args.once:
             processed = worker.drain()
@@ -38,13 +56,18 @@ def _run_worker(argv: list[str]) -> int:
 
 def _run_pre_compact(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog='xeditai-ctx pre-compact')
-    parser.add_argument('--session-db', required=True)
+    add_store_arguments(parser)
     parser.add_argument('--conversation-id', required=True)
     parser.add_argument('--no-force', action='store_true')
     args = parser.parse_args(argv)
-    store = SqliteContextStore(args.session_db)
+    store = _require_store(parser, args)
     try:
-        tools = ContextTools(store=store)
+        tools = ContextTools(
+            store=store,
+            memory=CrossSessionMemory(store),
+            opinions=OpinionStore(store),
+            ontology=OntologyGraph(store),
+        )
         out = tools.pre_compact(args.conversation_id, force=not args.no_force)
         print(json.dumps(out, sort_keys=True, ensure_ascii=True))
     finally:
@@ -70,23 +93,23 @@ def _run_ontology(argv: list[str]) -> int:
     sub = parser.add_subparsers(dest='action', required=True)
 
     p_draft = sub.add_parser('draft')
-    p_draft.add_argument('--session-db', required=True)
+    add_store_arguments(p_draft)
     p_draft.add_argument('--root', required=True)
 
     p_verify = sub.add_parser('verify')
-    p_verify.add_argument('--session-db', required=True)
+    add_store_arguments(p_verify)
     p_verify.add_argument('--name', required=True)
 
     p_conflicts = sub.add_parser('conflicts')
-    p_conflicts.add_argument('--session-db', required=True)
+    add_store_arguments(p_conflicts)
 
     p_eval = sub.add_parser('eval')
-    p_eval.add_argument('--session-db', required=True)
+    add_store_arguments(p_eval)
     p_eval.add_argument('--cases', required=True)
     p_eval.add_argument('--min-recall', type=float, default=0.8)
 
     args = parser.parse_args(argv)
-    store = SqliteContextStore(args.session_db)
+    store = _require_store(parser, args)
     graph = OntologyGraph(store)
     try:
         if args.action == 'draft':
@@ -119,10 +142,10 @@ def _run_ontology(argv: list[str]) -> int:
 
 def _run_vault_sync(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog='xeditai-ctx vault-sync')
-    parser.add_argument('--session-db', required=True)
+    add_store_arguments(parser)
     parser.add_argument('--vault-dir', required=True)
     args = parser.parse_args(argv)
-    store = SqliteContextStore(args.session_db)
+    store = _require_store(parser, args)
     try:
         out = ObsidianVaultSync(store, args.vault_dir).sync_vault()
         print(json.dumps(out, sort_keys=True))
@@ -137,7 +160,7 @@ def main(argv: list[str] | None = None) -> int:
     cmd = args[0] if args else 'mcp'
     rest = args[1:] if args else []
     if cmd == 'mcp':
-        mcp_server.main()
+        mcp_server.main(rest)
         return 0
     if cmd == 'proxy':
         proxy.main(rest)

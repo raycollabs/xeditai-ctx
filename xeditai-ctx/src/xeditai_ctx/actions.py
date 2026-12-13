@@ -4,6 +4,7 @@ from typing import Any
 
 from .sanitizer import CONSTRAINT_RE, sanitize_tool_text
 from .stores.memory import MemoryVectorStore
+from .stores.postgres import PostgresContextStore
 from .stores.sqlite import SqliteContextStore
 from .trajectory import StagePrediction
 
@@ -49,8 +50,8 @@ def _default_next_prompts(stage: str, paths: list[str], topic: str) -> list[str]
 
 
 class ActionLedger:
-    def __init__(self, store: SqliteContextStore) -> None:
-        # Sample: Bind ActionLedger to an in-memory or file-backed SqliteContextStore.
+    def __init__(self, store: SqliteContextStore | PostgresContextStore) -> None:
+        # Sample: Bind ActionLedger to SqliteContextStore or PostgresContextStore.
         self.store = store
 
     def summarize_turn_window(

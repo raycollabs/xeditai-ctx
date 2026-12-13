@@ -8,6 +8,10 @@ from urllib.request import Request, urlopen
 from .actions import ActionLedger
 from .assembler import PromptAssembler
 from .compaction import estimate_tokens
+from .memory import CrossSessionMemory
+from .ontology import OntologyGraph
+from .opinions import OpinionStore
+from .stores import ContextStore, add_store_arguments, open_context_store
 from .stores.sqlite import SqliteContextStore
 from .tools import ContextTools
 from .worker import BackgroundCuratorWorker
@@ -20,7 +24,7 @@ def curate_chat_payload(
     curator_model: str = 'xeditai-ctx',
     top_k: int = 12,
     keep_recent: int = 2,
-    store: SqliteContextStore | None = None,
+    store: ContextStore | None = None,
     conversation_id: str = 'proxy',
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     # Sample: Pass OpenAI chat payload with 4 messages. Curate history and return updated payload and stats.
@@ -88,7 +92,7 @@ def make_handler(
     dry_run: bool = False,
     top_k: int = 12,
     keep_recent: int = 2,
-    store: SqliteContextStore | None = None,
+    store: ContextStore | None = None,
     worker: BackgroundCuratorWorker | None = None,
 ):
     # Sample: Build HTTP handler for /health and /v1/chat/completions. Forward or return dry-run JSON.
@@ -191,14 +195,32 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument('--upstream', default=None, help='Upstream OpenAI-compatible base URL')
     parser.add_argument('--curator-url', default=None, help='Local llama-server or Ollama base URL')
     parser.add_argument('--curator-model', default='xeditai-ctx', help='Curator model name')
-    parser.add_argument('--session-db', default=None)
+    add_store_arguments(parser)
     parser.add_argument('--dry-run', action='store_true')
     parser.add_argument('--top-k', type=int, default=12)
     parser.add_argument('--keep-recent', type=int, default=2)
     args = parser.parse_args(argv)
 
-    store = SqliteContextStore(args.session_db) if args.session_db else None
-    worker = BackgroundCuratorWorker(store) if store is not None else None
+    store = (
+        open_context_store(
+            args.session_db,
+            pg_dsn=args.pg_dsn,
+            tenant_id=args.tenant_id,
+            principal_id=args.principal_id,
+        )
+        if (args.session_db or args.pg_dsn)
+        else None
+    )
+    worker = (
+        BackgroundCuratorWorker(
+            store,
+            memory=CrossSessionMemory(store),
+            opinions=OpinionStore(store),
+            ontology=OntologyGraph(store),
+        )
+        if store is not None
+        else None
+    )
     if worker is not None:
         worker.start()
     handler = make_handler(

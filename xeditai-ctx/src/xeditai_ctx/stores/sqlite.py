@@ -759,6 +759,35 @@ class SqliteContextStore:
             self._conn.commit()
             return True
 
+    def get_memory_by_vault_path(self, external_md_path: str) -> dict[str, Any] | None:
+        # Sample: Look up memory item linked to "Memories/constraint_1.md". Return memory dict or None.
+        with self._lock:
+            row = self._conn.execute(
+                'SELECT * FROM memory_items WHERE external_md_path = ?',
+                (external_md_path,),
+            ).fetchone()
+            return self._memory_row_to_dict(row) if row is not None else None
+
+    def set_memory_vault_ref(self, memory_id: str, external_md_path: str, external_md_sha256: str) -> None:
+        # Sample: Save vault path and SHA-256 digest on memory M-1.
+        with self._lock:
+            self._conn.execute(
+                'UPDATE memory_items SET external_md_path = ?, external_md_sha256 = ? WHERE memory_id = ?',
+                (external_md_path, external_md_sha256, memory_id),
+            )
+            self._conn.commit()
+
+    def update_human_memory_from_vault(self, memory_id: str, content: str, external_md_sha256: str) -> None:
+        # Sample: Update memory M-1 content from Obsidian edit and set human_locked.
+        stored_content = str(redact_secrets(content)) if self.redact_on_write else content
+        with self._lock:
+            self._conn.execute(
+                "UPDATE memory_items SET content = ?, authority_source = 'human', "
+                'human_locked = 1, external_md_sha256 = ? WHERE memory_id = ?',
+                (stored_content, external_md_sha256, memory_id),
+            )
+            self._conn.commit()
+
     def upsert_ontology_node(self, node: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any] | None]:
         # Sample: Upsert ontology node "jwt_guard". Record conflict if agent attempts to overwrite human_locked node.
         cleaned = redact_secrets(node) if self.redact_on_write else dict(node)
@@ -923,6 +952,24 @@ class SqliteContextStore:
             self._conn.commit()
             row = self._conn.execute('SELECT * FROM ontology_nodes WHERE node_id = ?', (node_id,)).fetchone()
             return self._ontology_node_to_dict(row) if row is not None else None
+
+    def get_ontology_by_vault_path(self, external_md_path: str) -> dict[str, Any] | None:
+        # Sample: Look up ontology node linked to "Ontology/orders.md". Return node dict or None.
+        with self._lock:
+            row = self._conn.execute(
+                'SELECT * FROM ontology_nodes WHERE external_md_path = ?',
+                (external_md_path,),
+            ).fetchone()
+            return self._ontology_node_to_dict(row) if row is not None else None
+
+    def set_ontology_vault_ref(self, node_id: str, external_md_path: str, external_md_sha256: str) -> None:
+        # Sample: Save vault path and SHA-256 digest on ontology node N-1.
+        with self._lock:
+            self._conn.execute(
+                'UPDATE ontology_nodes SET external_md_path = ?, external_md_sha256 = ? WHERE node_id = ?',
+                (external_md_path, external_md_sha256, node_id),
+            )
+            self._conn.commit()
 
     def upsert_ontology_edge(self, edge: dict[str, Any]) -> dict[str, Any]:
         # Sample: Insert directed edge from node A to node B with relation "depends_on".

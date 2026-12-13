@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from .sanitizer import redact_secrets
+from .stores.postgres import PostgresContextStore
 from .stores.sqlite import SqliteContextStore
 
 _FRONTMATTER_RE = re.compile(r'^---\r?\n(.*?)\r?\n---\r?\n(.*)$', re.DOTALL)
@@ -63,7 +64,7 @@ def _render_markdown(meta: dict[str, Any], body: str) -> str:
 
 
 class ObsidianVaultSync:
-    def __init__(self, store: SqliteContextStore, vault_dir: str | Path) -> None:
+    def __init__(self, store: SqliteContextStore | PostgresContextStore, vault_dir: str | Path) -> None:
         # Sample: Bind ObsidianVaultSync to store and local vault folder V-1.
         self.store = store
         self.vault_dir = Path(vault_dir)
@@ -102,12 +103,7 @@ class ObsidianVaultSync:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(rendered, encoding='utf-8')
             new_sha = _sha256_text(rendered)
-            with self.store._lock:
-                self.store._conn.execute(
-                    'UPDATE memory_items SET external_md_path = ?, external_md_sha256 = ? WHERE memory_id = ?',
-                    (rel, new_sha, mem['memory_id']),
-                )
-                self.store._conn.commit()
+            self.store.set_memory_vault_ref(mem['memory_id'], rel, new_sha)
             written += 1
 
         nodes = self.store.list_ontology_nodes()
@@ -155,12 +151,7 @@ class ObsidianVaultSync:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(rendered, encoding='utf-8')
             new_sha = _sha256_text(rendered)
-            with self.store._lock:
-                self.store._conn.execute(
-                    'UPDATE ontology_nodes SET external_md_path = ?, external_md_sha256 = ? WHERE node_id = ?',
-                    (rel, new_sha, node['node_id']),
-                )
-                self.store._conn.commit()
+            self.store.set_ontology_vault_ref(node['node_id'], rel, new_sha)
             written += 1
 
         return {'written': written, 'skippedHuman': skipped_human}
@@ -176,20 +167,11 @@ class ObsidianVaultSync:
                 sha = _sha256_text(raw)
                 meta, body = _parse_markdown(raw)
                 clean_body = str(redact_secrets(body))
-                existing = self.store._conn.execute(
-                    'SELECT memory_id, external_md_sha256 FROM memory_items WHERE external_md_path = ?',
-                    (rel,),
-                ).fetchone()
+                existing = self.store.get_memory_by_vault_path(rel)
                 if existing is not None and existing['external_md_sha256'] == sha:
                     continue
                 if existing is not None:
-                    with self.store._lock:
-                        self.store._conn.execute(
-                            "UPDATE memory_items SET content = ?, authority_source = 'human', "
-                            'human_locked = 1, external_md_sha256 = ? WHERE memory_id = ?',
-                            (clean_body, sha, existing['memory_id']),
-                        )
-                        self.store._conn.commit()
+                    self.store.update_human_memory_from_vault(existing['memory_id'], clean_body, sha)
                 else:
                     self.store.insert_memory_item(
                         {
@@ -213,10 +195,7 @@ class ObsidianVaultSync:
                 raw = path.read_text(encoding='utf-8')
                 sha = _sha256_text(raw)
                 meta, body = _parse_markdown(raw)
-                existing_row = self.store._conn.execute(
-                    'SELECT node_id, external_md_sha256 FROM ontology_nodes WHERE external_md_path = ?',
-                    (rel,),
-                ).fetchone()
+                existing_row = self.store.get_ontology_by_vault_path(rel)
                 if existing_row is not None and existing_row['external_md_sha256'] == sha:
                     continue
                 canonical = str(meta.get('canonical_name') or path.stem)
