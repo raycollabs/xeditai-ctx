@@ -1,1 +1,2 @@
 gradio>=4.44.0
+xeditai-ctx>=0.2.0
