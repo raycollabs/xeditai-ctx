@@ -22,7 +22,14 @@ def main() -> int:
 
     for tool, args in (
         ("ruff", ["check", str(ROOT / "xeditai-ctx")]),
-        ("mypy", [str(ROOT / "xeditai-ctx" / "src")]),
+        (
+            "mypy",
+            [
+                "--config-file",
+                str(ROOT / "xeditai-ctx" / "pyproject.toml"),
+                str(ROOT / "xeditai-ctx" / "src"),
+            ],
+        ),
     ):
         probe = subprocess.run([sys.executable, "-m", tool, "--version"], capture_output=True, check=False)
         if probe.returncode == 0:
